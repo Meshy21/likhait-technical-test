@@ -65,3 +65,6 @@ yarn-error.log*
 
 # RSpec
 /backend/.rspec_status
+
+# Ignore Local Ruby Dependencies
+/backend/vendor/bundle/
