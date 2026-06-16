@@ -1,6 +1,7 @@
 class Api::ExpensesController < ApplicationController
   def index
-    expenses = Expense.includes(:category).order(created_at: :desc)
+    # BUG-001 FIX: Order by the actual expense date (most recent first)
+    expenses = Expense.includes(:category).order(date: :desc, created_at: :desc)
 
     if params[:year].present? && params[:month].present?
       year = params[:year].to_i
@@ -9,7 +10,8 @@ class Api::ExpensesController < ApplicationController
       start_date = Date.new(year, month, 1)
       end_date = start_date.end_of_month
 
-      expenses = expenses.where(created_at: start_date.beginning_of_day..end_date.end_of_day)
+      # BUG-001 FIX: Filter the calendar by the expense date, not the creation time
+      expenses = expenses.where(date: start_date..end_date)
     end
 
     render json: expenses.map { |expense| format_expense(expense) }
@@ -52,7 +54,7 @@ class Api::ExpensesController < ApplicationController
       id: expense.id,
       description: expense.description,
       amount: expense.amount.to_f,
-      category: expense.category.name,
+      category: expense.category&.name || "Uncategorized",
       date: expense.date.to_s,
       created_at: expense.created_at,
       updated_at: expense.updated_at
