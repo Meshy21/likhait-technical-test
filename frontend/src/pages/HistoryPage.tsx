@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { getExpenses, createExpense } from "../services/api";
+import { getExpenses, createExpense, createCategory } from "../services/api";
 import { Expense, ExpenseFormData } from "../types";
 import YearNavigation from "../components/YearNavigation";
 import { MonthNavigation } from "../components/MonthNavigation";
@@ -13,6 +13,10 @@ const HistoryPage: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [selectedEmoji, setSelectedEmoji] = useState("✨");
+  const [isSubmittingCategory, setIsSubmittingCategory] = useState(false);
 
   // Get year and month from URL params, default to current date if not provided
   const getInitialYearMonth = () => {
@@ -82,6 +86,33 @@ const HistoryPage: React.FC = () => {
     }
   };
 
+  const handleAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCategoryName.trim()) return;
+
+    // FEATURE-001: Concatenate the selected emoji natively to match the existing database
+    // string format (e.g., "🍔 Food"). This avoids requiring a database schema migration.
+    setIsSubmittingCategory(true);
+    try {
+      const finalCategoryName = `${selectedEmoji} ${newCategoryName.trim()}`;
+
+      await createCategory(finalCategoryName);
+
+      setIsCategoryModalOpen(false);
+      setNewCategoryName("");
+      setSelectedEmoji("✨");
+      // Force a hard reload to ensure the new category immediately populates into
+      // the dropdowns. In a larger-scale production app, this would be handled via
+      // global state management (like Redux or React Context) or React Query cache invalidation.
+      window.location.reload();
+    } catch (error) {
+      console.error("Error creating category:", error);
+      alert("Failed to create category. It might already exist.");
+    } finally {
+      setIsSubmittingCategory(false);
+    }
+  };
+
   // Calculate category breakdown
   const categoryData = expenses.reduce(
     (acc, expense) => {
@@ -148,9 +179,14 @@ const HistoryPage: React.FC = () => {
             onYearChange={handleYearChange}
           />
         </div>
-        <Button variant="primary" onClick={() => setIsModalOpen(true)}>
-          Add Expense
-        </Button>
+        <div style={{ display: "flex", gap: "16px" }}>
+          <Button variant="secondary" onClick={() => setIsCategoryModalOpen(true)}>
+            Add Category
+          </Button>
+          <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+            Add Expense
+          </Button>
+        </div>
       </div>
 
       <MonthNavigation
@@ -189,6 +225,73 @@ const HistoryPage: React.FC = () => {
           onCancel={() => setIsModalOpen(false)}
         />
       </Modal>
+
+      <Modal
+        isOpen={isCategoryModalOpen}
+        onClose={() => {
+          setIsCategoryModalOpen(false);
+          setNewCategoryName("");
+        }}
+        title="Create New Category"
+      >
+        <form onSubmit={handleAddCategory} style={{ display: "flex", flexDirection: "column", gap: "24px", padding: "16px 0" }}>
+          <div>
+            <label style={{ display: "block", marginBottom: "8px", fontWeight: 500, color: COLORS.secondary.s10 }}>Category Name</label>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <select
+                value={selectedEmoji}
+                onChange={(e) => setSelectedEmoji(e.target.value)}
+                style={{
+                  padding: "12px",
+                  borderRadius: "8px",
+                  border: `1px solid ${COLORS.secondary.s04}`,
+                  fontSize: "18px",
+                  background: "white",
+                  cursor: "pointer",
+                  outline: "none"
+                }}
+              >
+                {/* A curated list of clean, universal emojis */}
+                {["✨", "✈️", "🎮", "👗", "💻", "🐶", "🎁", "🔧", "🪴", "☕", "🚗", "💰", "🏥", "📚"].map(emoji => (
+                  <option key={emoji} value={emoji}>{emoji}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="e.g., Subscriptions, Travel"
+                required
+                style={{
+                  flex: 1, // Takes up the remaining space
+                  padding: "12px",
+                  borderRadius: "8px",
+                  border: `1px solid ${COLORS.secondary.s04}`,
+                  fontSize: "16px",
+                  boxSizing: "border-box",
+                  outline: "none"
+                }}
+              />
+            </div>
+          </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "8px" }}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setIsCategoryModalOpen(false);
+                setNewCategoryName("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmittingCategory || !newCategoryName.trim()}>
+              {isSubmittingCategory ? "Saving..." : "Save Category"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
     </div>
   );
 };

@@ -110,3 +110,18 @@ export async function deleteExpense(id: number): Promise<void> {
     throw new Error("Failed to delete expense");
   }
 }
+
+// FEATURE-001: Sends the combined emoji+name string to the backend to create a custom category
+export const createCategory = async (name: string) => {
+  const response = await fetch(`${API_BASE_URL}/categories`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ category: { name } }),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to create category");
+  }
+  return response.json();
+};
