@@ -27,6 +27,8 @@ export function ExpenseForm({
       onSubmit,
     });
 
+  const today = new Date().toLocaleDateString("en-CA");
+
   const formStyle: React.CSSProperties = {
     display: "flex",
     flexDirection: "column",
@@ -83,6 +85,8 @@ export function ExpenseForm({
         label="Date"
         type="date"
         value={formData.date}
+        // BONUS-001: Prevents future date selection
+        max={today}
         onChange={(e) => handleChange("date", e.target.value)}
         error={errors.date}
         fullWidth
